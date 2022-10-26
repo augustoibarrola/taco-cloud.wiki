@@ -173,7 +173,7 @@ public class DesignTacoController {
     public String processDesign(Taco design) {
         log.info("Processing design: " + design);
         
-        return "redirect:/orders/current";
+        return "redirect:orders/current";
     }
 }
 ```
@@ -348,4 +348,200 @@ public class Order {
     private String ccCVV;
 
 }
+```
+
+### 2.3 Validating Form Input
+#### 2.3.1 Declaring Validation Rules
+
+```java
+package tacos;
+
+import java.util.List;
+
+import javax.validation.constraints.NotNull;
+import javax.validation.constraints.Size;
+
+import lombok.Data;
+
+@Data
+public class Taco {
+    
+    @NotNull
+    @Size(min=5, message="Name must be at least 4 characters long")
+    private String name;
+    
+    @Size(min=1, message="You must choose at least 1 ingredient")
+    private List<String> ingredients;
+
+}
+```
+```java
+package tacos;
+
+import javax.validation.constraints.Digits;
+import javax.validation.constraints.NotBlank;
+import javax.validation.constraints.Pattern;
+
+import org.hibernate.validator.constraints.CreditCardNumber;
+
+import lombok.Data;
+
+@Data
+public class Order {
+    
+    @NotBlank(message="Name is required")
+    private String name;
+    @NotBlank(message="Street is required")
+    private String street;
+    @NotBlank(message="City is required")
+    private String city;
+    @NotBlank(message="State is required")
+    private String state;
+    @NotBlank(message="Zip Code is required")
+    private String zip;
+    @CreditCardNumber(message="Not a valid credit card number")
+    private String ccNumber;
+    @Pattern(regexp="^(0[1-9]|1[0-2])([\\/])([1-9][0-9])$", message="Must be formatted MM/YY")
+    private String ccExpiration;
+    @Digits(integer=3, fraction=0, message="Invalid CVV")
+    private String ccCVV;
+
+}
+```
+
+#### 2.3.2 Performing Validation at Form Binding
+
+```java
+package tacos;
+
+import javax.validation.Valid;
+
+import org.springframework.stereotype.Controller;
+import org.springframework.validation.Errors;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
+@Controller
+@RequestMapping("/design")
+public class DesignTacoController {
+
+    @PostMapping
+    public String processDesign(@Valid Taco design, Errors errors) {
+        
+        if(errors.hasErrors()) return "design";
+        
+        log.info("Processing design: " + design);
+        
+        return "redirect:orders/current";
+    }
+
+}
+```
+```java
+package tacos;
+
+import javax.validation.Valid;
+
+import org.springframework.stereotype.Controller;
+import org.springframework.validation.Errors;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
+@Controller
+@RequestMapping("/orders")
+public class OrderController {
+    
+    @PostMapping
+    public String processOrder(@Valid Order order, Errors error) {
+        
+        if(error.hasErrors()) return "orderForm";
+        
+        log.info("Order Submiteed: " + order);
+        
+        return "redirect:/";
+    }
+}
+```
+
+#### 2.3.3 Displaying Validation Errors 
+
+```html
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<title>Taco Cloud</title>
+</head>
+
+<body>
+
+
+	<form method="POST" th:action="@{/orders}" th:object="${order}">
+
+		<h1>Order Your Taco Creations!</h1>
+
+		<img th:src="@{/images/TacoCloud.jpeg}" /> <a th:href="@{/design}"
+			id="another"> Design Another Taco</a> <br>
+
+
+		<div th:if="${#fields.hasErrors()}">
+			<span class="validationError">Please correct the problems below and resubmit</span>
+		</div>
+
+		<h3>Deliver my taco masterpieces to ...</h3>
+		
+		<label for="name">Name: </label> <input type="text" th:field="*{name}" />
+		<span class="validationError" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"> Name Can't be Empty </span> 
+		<br> 
+		
+		<label for="street"> Street Address: </label> 
+		<input type="text" th:field="*{street}" /> 
+		<span class="validationError" th:if="${#fields.hasErrors('street')}" th:errors="*{street}"> Street Can't be Empty </span> 
+		<br> 
+		
+		<label for="city"> City: </label> 
+		<input type="text" th:field="*{city}" /> 
+		<span class="validationError" th:if="${#fields.hasErrors('city')}" th:errors="*{city}"> City Can't be Empty </span> 
+		<br> 
+		
+		<label for="state"> State:</label> 
+		<input type="text" th:field="*{state}" /> 
+		<span class="validationError" th:if="${#fields.hasErrors('state')}" th:errors="*{state}"> State Can't be Empty </span> 
+		<br> 
+		
+		<label for="zip"> Zip Code: </label> 
+		<input type="text" th:field="*{zip}" />
+		<span class="validationError" th:if="${#fields.hasErrors('zip')}" th:errors="*{zip}"> Zip Code Can't be Empty </span>  
+		<br>
+
+		<h3>Here's How I'll Pay ...</h3>
+		
+		<label for="ccNumber"> Credit Card #: </label> 
+		<input type="text" th:field="*{ccNumber}" />
+		<span class="validationError" th:if="${#fields.hasErrors('ccNumber')}" th:errors="*{ccNumber}"> CC Number Error </span> 
+		<br>
+		
+		<label for="ccExpiration"> Expiration: </label> 
+		<input type="text" th:field="*{ccExpiration}" />
+		<span class="validationError" th:if="${#fields.hasErrors('ccExpiration')}" th:errors="*{ccExpiration}"> CC Expiration Date Invalid </span>  
+		<br> 
+		
+		<label for="ccCVV">CVV: </label> 
+		<input type="text" th:field="*{ccCVV}" />
+		<span class="validationError" th:if="${#fields.hasErrors('ccCVV')}" th:errors="*{ccCVV}"> CVV Invalid </span>  
+		<br>
+
+		<input type="submit" value="Submit Order" />
+	
+	</form>
+</body>
+
+</html>
 ```
