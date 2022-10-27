@@ -612,7 +612,7 @@ public class OrderController {
 
 > You might also find it helpful to dig around in the database. Because you're using H2 as your embedded database, and because you have Spring Boot DevTools in place, you should be able to point your browser to `http://localhost:8080/h2-console` to see the H2 Console. The default credentials should get you in, although you'll need to be sure that the JDBC URL diels is set to `jdbc:h2:mem:testdb`. Once logged in, you should be able to issue any query you like against the tables in the Taco Cloud schema.
 
-NOTE: Add the following configurations to `application.properties` to ensure H2 Console connectivity[^1]:
+NOTE: Add the following configurations to `application.properties` to ensure H2 Console connectivity:[^1]
 
 ```
 spring.datasource.url=jdbc:h2:mem:testdb
