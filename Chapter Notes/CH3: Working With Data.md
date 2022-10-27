@@ -608,6 +608,22 @@ public class OrderController {
 > Here [in `processOrder()`], the `Order` object submitted in the form (which also happens to be the same `Order` object maintained in session) is saved via the `save()` method on the injected `OrderRepository`.  
 > Once the order is saved, you don't need it hanging around in a session anymore. In fact, if you don't clean it out, the order remains in session, including its associated tacos, and the next order will start with whatever tacos the old order contained. Therefore, the `processOrder()` method asks for a `SessionStatus` parameter and calls its `setComplete()` method to reset the session.
 
+<br>
+
+> You might also find it helpful to dig around in the database. Because you're using H2 as your embedded database, and because you have Spring Boot DevTools in place, you should be able to point your browser to `http://localhost:8080/h2-console` to see the H2 Console. The default credentials should get you in, although you'll need to be sure that the JDBC URL diels is set to `jdbc:h2:mem:testdb`. Once logged in, you should be able to issue any query you like against the tables in the Taco Cloud schema.
+
+NOTE: Add the following configurations to `application.properties` to ensure H2 Console connectivity:
+
+```
+spring.datasource.url=jdbc:h2:mem:testdb
+spring.datasource.driverClassName=org.h2.Driver
+spring.datasource.username=sa
+spring.datasource.password=sa
+spring.jpa.database-platform=org.hibernate.dialect.H2Dialect
+spring.h2.console.enabled=true
+```
+
+![h2 console](../Images/h2-console.png)
 
 ## 3.2 Persisting Data with Spring Data JPA
 
@@ -808,3 +824,5 @@ import tacos.domain.Order;
 
 public interface OrderRepository extends CrudRepository<Order, Long> {}
 ```
+
+[^1] (Many thanks to [this article](https://www.folkstalk.com/2022/09/database-memtestdb-not-found-either-pre-create-it-or-allow-remote-database-creation-not-recommended-in-secure-environments-90149-200-90149-90149-help-with-code-examples.html) from Folks Talk for helping me out on this part!)
