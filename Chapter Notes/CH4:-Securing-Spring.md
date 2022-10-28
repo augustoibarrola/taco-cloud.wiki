@@ -398,3 +398,63 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
 > The `contextSource()` method returns a `ContextSourceBuilder`, which, among other things, offers the `url()` method, which lets you specify the location of the LDAP server.
 
 #### Configuring an Embedded LDAP Server
+
+Spring Security provides an embedded LDAP server to authenticate against for cases in which an LDAP server is not available.  
+>Instead of setting the URL to a remote LDAP server, you can specify the root suffix for the embedded server via the `root()` method:
+
+```java
+@SuppressWarnings("deprecation")
+@Configuration
+@EnableWebSecurity
+public class SecurityConfig extends WebSecurityConfigurerAdapter {
+    
+    @Override
+    protected void configure(AuthenticationManagerBuilder authenticationManagerBuilder) throws Exception {
+
+        /*
+         * Embedded LDAP-Backed User Store with configured query base and password comparison for non-standard
+         * password attribute name
+         */
+        authenticationManagerBuilder
+            .ldapAuthentication()
+                .userSearchBase("ou=people")
+                .userSearchFilter("(uid={0)")
+                .groupSearchBase("ou=groups")
+                .groupSearchFilter("member={0}")
+                .passwordCompare()
+                .passwordEncoder(new BCryptPasswordEncoder())
+                .passwordAttribute("passcode")
+                .contextSource()
+                    .root("dc=tacocloud,dc=com");
+                    .ldif("classpath:src/main/resources/users.ldif");
+    }
+}
+```
+
+
+`users.ldif`:
+
+```ldif
+dn: ou=groups,dc=tacocloud,dc=com
+objectclass: top
+objectclass: organizationalUnit
+ou: groups
+dn: ou=people,dc=tacocloud,dc=com
+objectclass: top
+objectclass: organizationalUnit
+ou: people
+dn: uid=buzz,ou=people,dc=tacocloud,dc=com
+objectclass: top
+objectclass: person
+objectclass: organizationalPerson
+objectclass: inetOrgPerson
+cn: Buzz Lightyear
+sn: Lightyear
+uid: buzz
+userPassword: password
+dn: cn=tacocloud,ou=groups,dc=tacocloud,dc=com
+objectclass: top
+objectclass: groupOfNames
+cn: tacocloud
+member: uid=buzz,ou=people,dc=tacocloud,dc=com
+```
