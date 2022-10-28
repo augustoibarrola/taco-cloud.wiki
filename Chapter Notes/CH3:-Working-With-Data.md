@@ -191,9 +191,9 @@ public class DesignTacoController {
 
 ```SQL
 create table if not exists Ingredient (
-	id varchar(4) not null,
+	id varchar(10) not null,
 	name varchar(25) not null, 
-	type varchar(10) not null
+	INGREDIENT_TYPE ENUM('WRAP', 'PROTEIN', 'VEGGIES', 'CHEESE', 'SAUCE') NOT NULL	
 );
 
 create table if not exists Taco (
@@ -253,34 +253,34 @@ delete from Taco_Order;
 
 delete from Ingredient; 
 
-insert into Ingredient(id, name, type)
+insert into Ingredient(id, name, INGREDIENT_TYPE )
 	values ('FLTO', 'Flour Tortilla', 'WRAP' );
 	
-insert into Ingredient(id, name, type)
+insert into Ingredient(id, name, INGREDIENT_TYPE )
 	values('COTO','Corn Tortilla', 'WRAP');
 
-insert into Ingredient(id, name, type)
+insert into Ingredient(id, name, INGREDIENT_TYPE )
 	values('GRBF', 'Ground Beef', 'PROTEIN');
 
-insert into Ingredient(id, name, type)
+insert into Ingredient(id, name, INGREDIENT_TYPE )
 	values('CARN', 'Carnitas', 'PROTEIN');
 
-insert into Ingredient(id, name, type)
+insert into Ingredient(id, name, INGREDIENT_TYPE )
 	values('TMTO', 'Diced Tomatoes', 'VEGGIES');
 	
-insert into Ingredient(id, name, type)
+insert into Ingredient(id, name, INGREDIENT_TYPE )
 	values('LETC', 'Lettuce', 'VEGGIES');
 	
-insert into Ingredient(id, name, type)
+insert into Ingredient(id, name, INGREDIENT_TYPE )
 	values('CHED', 'Cheddar', 'CHEESE');
 	
-insert into Ingredient(id, name, type)
+insert into Ingredient(id, name, INGREDIENT_TYPE )
 	values('JACK', 'Monterrey Jack', 'CHEESE');
 	
-insert into Ingredient(id, name, type)
+insert into Ingredient(id, name, INGREDIENT_TYPE )
 	values('SLSA', 'Salsa', 'SAUCE');
 
-insert into Ingredient(id, name, type)
+insert into Ingredient(id, name, INGREDIENT_TYPE )
 	values('SRCR', 'Sour Cream', 'SAUCE');
 ```
 
@@ -621,6 +621,8 @@ spring.datasource.username=sa
 spring.datasource.password=sa
 spring.jpa.database-platform=org.hibernate.dialect.H2Dialect
 spring.h2.console.enabled=true
+spring.jpa.hibernate.ddl-auto=none
+spring.sql.init.mode=always
 ```
 
 ![h2 console](../Images/h2-console.png)
@@ -829,4 +831,4 @@ public interface OrderRepository extends CrudRepository<Order, Long> {}
 
 ---
 
-<a name="fn1">[1]</a>: Many thanks to [this article](https://www.folkstalk.com/2022/09/database-memtestdb-not-found-either-pre-create-it-or-allow-remote-database-creation-not-recommended-in-secure-environments-90149-200-90149-90149-help-with-code-examples.html) from Folks Talk for helping me figure out how to access the H2 Console!
+<a name="fn1">[1]</a>: Many thanks to [this article from Folks Talk](https://www.folkstalk.com/2022/09/database-memtestdb-not-found-either-pre-create-it-or-allow-remote-database-creation-not-recommended-in-secure-environments-90149-200-90149-90149-help-with-code-examples.html) for helping me figure out how to access the H2 Console, as well as [this article from Baeldung](https://www.baeldung.com/jpa-persisting-enums-in-jpa) for helping me figure out proper JPA annotations for `enum` types and finally [this article from java2s](http://www.java2s.com/Code/SQL/Data-Type/UsetwoENUMdatatypeinatable.htm) for how to properly declare an `enum` column in the H2 embedded database. 
