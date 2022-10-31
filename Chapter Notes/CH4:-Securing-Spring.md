@@ -458,3 +458,720 @@ objectclass: groupOfNames
 cn: tacocloud
 member: uid=buzz,ou=people,dc=tacocloud,dc=com
 ```
+
+### 4.2.4 Customizing User Authentication 
+
+```java
+package tacos.domain;
+
+import java.util.Arrays;
+import java.util.Collection;
+
+import javax.persistence.Entity;
+import javax.persistence.GeneratedValue;
+import javax.persistence.GenerationType;
+import javax.persistence.Id;
+
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
+
+import lombok.AccessLevel;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.RequiredArgsConstructor;
+
+
+@Data
+//@RequiredArgsConstructor
+@NoArgsConstructor(access=AccessLevel.PRIVATE, force=true)
+@Entity
+public class User implements UserDetails {
+    
+    @Id
+    @GeneratedValue(strategy = GenerationType.AUTO)
+    private static final long serialVersionUID = 1L;
+
+
+    private final String username;
+    private final String password;
+    private final String fullname;
+    private final String street;
+    private final String city;
+    private final String state;
+    private final String zip;
+    private final String phoneNumber;
+    
+    
+    
+    @Override
+    public Collection<? extends GrantedAuthority> getAuthorities() {
+
+        return Arrays.asList(new SimpleGrantedAuthority("ROLE_USER"));
+        
+    }
+
+    @Override
+    public String getPassword() {
+        // TODO Auto-generated method stub
+        return null;
+    }
+
+    @Override
+    public String getUsername() {
+        // TODO Auto-generated method stub
+        return null;
+    }
+
+    @Override
+    public boolean isAccountNonExpired() {
+        // TODO Auto-generated method stub
+        return true;
+    }
+
+    @Override
+    public boolean isAccountNonLocked() {
+        // TODO Auto-generated method stub
+        return true;
+    }
+
+    @Override
+    public boolean isCredentialsNonExpired() {
+        // TODO Auto-generated method stub
+        return true;
+    }
+
+    @Override
+    public boolean isEnabled() {
+        // TODO Auto-generated method stub
+        return true;
+    }
+
+}
+```
+```java
+package tacos.repository;
+
+import org.springframework.data.repository.CrudRepository;
+
+import tacos.domain.User;
+
+public interface UserRepository extends CrudRepository<User, Long> {
+
+    User findByUsername(String username);
+}
+```
+```java
+package tacos.service;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.stereotype.Service;
+
+import tacos.domain.User;
+import tacos.repository.UserRepository;
+
+@Service
+public class UserService implements UserDetailsService {
+    
+    private UserRepository userRepo;
+    
+    @Autowired
+    public UserService(UserRepository userRepo) {
+        this.userRepo = userRepo;
+    }
+
+    @Override
+    public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
+
+        
+        User user = userRepo.findByUsername(username);
+        
+        if (user != null) return user;
+        
+        throw new UsernameNotFoundException("User '" + username + "' not found");
+    }
+
+}
+```
+```java
+@SuppressWarnings("deprecation")
+@Configuration
+@EnableWebSecurity
+public class SecurityConfig extends WebSecurityConfigurerAdapter {
+    
+    @Autowired
+    UserDetailsService userDetailsService;
+
+    @Override
+    protected void configure(AuthenticationManagerBuilder authenticationManagerBuilder) throws Exception {
+
+        authenticationManagerBuilder
+            .userDetailsService(userDetailsService);
+
+    }
+}
+```
+```java
+@SuppressWarnings("deprecation")
+@Configuration
+@EnableWebSecurity
+public class SecurityConfig extends WebSecurityConfigurerAdapter {
+    
+    @Autowired
+    UserDetailsService userDetailsService;
+
+        
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new StandardPasswordEncoder("53cr3t");
+    }
+
+
+    @Override
+    protected void configure(AuthenticationManagerBuilder authenticationManagerBuilder) throws Exception {
+
+        authenticationManagerBuilder
+            .userDetailsService(userDetailsService)
+            .passwordEncoder(passwordEncoder());
+
+
+    }
+}
+```
+
+#### Registering Users
+
+```java
+package tacos.controllers;
+
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+
+import tacos.repository.UserRepository;
+import tacos.service.RegistrationService;
+
+@Controller
+@RequestMapping("/auth")
+public class RegistrationController {
+    
+    private UserRepository userRepo;
+    private PasswordEncoder passwordEncoder;
+    
+    public RegistrationController(UserRepository userRepo, PasswordEncoder passwordEncoder) {
+        this.userRepo = userRepo;
+        this.passwordEncoder = passwordEncoder;
+    }
+    
+    @GetMapping
+    public String registerForm() {
+        return "registration";
+    }
+
+    @PostMapping
+    public String processRegistration(RegistrationService registrationService) {
+        userRepo.save(registrationService.toUser(passwordEncoder));
+        return "redirect:/login";
+    }
+}
+```
+```html
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<title>Taco Cloud</title>
+</head>
+
+<body>
+
+
+<h1> Registration </h1>
+	<img th:src="@{/images/TacoCloud.jpeg}" />
+<form method="POST" th:action="@{/register}" id="registerForm">
+
+	<label for="username"> Usernane: </label>
+	<input type="text" name="username">
+	<br>
+	
+		<label for="password"> Password: </label>
+	<input type="password" name="password">
+	<br>
+
+	<label for="confirm"> Confirm: </label>
+	<input type="password" name="confirm">
+	<br>
+		<label for="fullname"> Full Name: </label>
+	<input type="text" name="fullname">
+	<br>
+	
+		<label for="street"> Street: </label>
+	<input type="text" name="street">
+	<br>
+	
+		<label for="city"> City: </label>
+	<input type="text" name="city">
+	<br>
+	
+		<label for="state"> State: </label>
+	<input type="text" name="state">
+	<br>
+	
+		<label for="zip"> Zip: </label>
+	<input type="text" name="zip">
+	<br>
+	
+		<label for="phone">Phone: </label>
+	<input type="text" name="phone">
+	<br>
+	
+	<input type="submit" value="Register" />
+</form>
+
+</body>
+</html>
+```
+```java
+package tacos.service;
+
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+import lombok.Data;
+import tacos.domain.User;
+
+@Data
+public class RegistrationService {
+
+    private String username;
+    private String password;
+    private String fullname;
+    private String street;
+    private String city;
+    private String state;
+    private String zip;
+    private String phone;
+    
+    public User toUser(PasswordEncoder passwordEncoder) {
+
+        return new User(username, passwordEncoder.encode(password), fullname, street, city, state, zip, phone);
+    }
+
+}
+```
+
+## 4.3 Securing Web Requests
+
+```java
+@SuppressWarnings("deprecation")
+@Configuration
+@EnableWebSecurity
+public class SecurityConfig extends WebSecurityConfigurerAdapter {
+    
+    @Override
+    protected void configure(HttpSecurity httpSecurity) throws Exception {
+        // ...
+    }
+}
+```
+> This `configure()` method accepts an `HttpSecurity` object, which can be used to configure how security is handled at the web level. Among the many things you can configure the `HttpSecurity` are these: 
+> - Requiring that certain security conditions be met before allowing a request to be served
+> - Configuring a custom login page
+> - Enabling users to log out of the application 
+> - Configuring cross-site request forgery protection  
+> Intercepting requests to ensure that the user has proper authority is one of the most common things you'll configue `HttpSecurity` to do.
+
+
+### 4.3.1 Securing Requests
+
+> You need to ensure that requests for `/design` and `/orders` are only available to authenticated users; all other requests should be permitted for all users. The following `configure()` implementation does exactly that: 
+```java
+@SuppressWarnings("deprecation")
+@Configuration
+@EnableWebSecurity
+public class SecurityConfig extends WebSecurityConfigurerAdapter {
+    
+    @Override
+    protected void configure(HttpSecurity httpSecurity) throws Exception {
+
+            httpSecurity
+                .authorizeRequests()
+                .antMatchers("/design", "/orders")
+                    .hasRole("ROLE_USER")
+               .antMatchers("/", "/**").permitAll();
+
+    }
+}
+```
+> The call to `authorizeRequests()` returns an object (`ExpressionInterceptUrlRegistry`) on which you can specify URL paths and patterns and the security requirements for those paths. In this case, you specify two security rules: 
+> - Requests for `/design` and `/orders` should be for users with a granted authority of `ROLE_USER`
+> - All requests should be permitted to all users.  
+> The order of these rules is important. Security rules declared first take precedence over those declared lower down. If you were to swap the order of those two security rules, all requests would have `permitAll()` applied to them; the rule for `/design` and `/orders` requests would have no effect.  
+
+Below are other available methods for declaring security requirements for request paths:  
+
+> | Method  | What it does |
+>| ------------- | ------------- |
+>| `access(String)`  | Allows access if the given SpEL expression evaluates to `true`  |
+>| `anonymous()`  | Allows access to anonymous users  |
+>| `authenticated()`  | Allows access to authenticated users  |
+>| `denyAll()`  | Denies access unconditionally  |
+>| `fullyAuthenticated()`  | Allows access if the user is fully authenticated (not remembered)  |
+>| `hasAnyAuthority(String...)`  | Allows access if the user has any of the given authorities  |
+>| `hasAnyRole(String...)`  | Allows access if the user has any of the given roles  |
+>| `hasAuthority(String)`  | Allows access if the user has the given authority  |
+>| `hasIpAddress(String)`  | Allows access if the request comes from the given IP address |
+>| `hasRole(String)`  | Allows access if the user has the given role |
+>| `not()`  | Negates the effect of any of the other access methods  |
+>| `permitAll()`  | Allows access unconditionally  |
+>| `rememberMe()`  | Allows access for users who are authenticated via remember-me  |  
+>
+> Most of the methods [above] provide essential security rules for request handling, but they're self-limiting, only enabling security rules as defined by those methods. Alternatively, you can use the `access()` method to provide a SpEL expression to declare richer security rules. Spring Security extends SpEL to include several security-specific values and functions [...]:  
+> 
+> | Security Expression  | What it evaluates to |
+>| ------------- | ------------- |
+>| `authentication`  | The user's authentication object |
+>| `denyAll`  | Always evaluates to `false` |
+>| `hasAnyRole(list of roles)`  | `true` if the user has any of the given roles |
+>| `hasRole(role)`  | `true` if the user has the given role |
+>| `hasIpAddress(IP Address)`  | `true` if the request comes from the given IP address |
+>| `isAnonymous()`  | `true` if the user is anonymous |
+>| `isAuthenticated()`  | `true` if the user is authenticated |
+>| `isFullyAuthenticated()`  | `true` if the user is fully authenticated (not authenticated with remember-me) |
+>| `isRememberMe()`  | `true` if the user was authenticated via remember-me |
+>| `permitAll`  | Always evaluates to `true` |
+>| `principal`  | The user's principal object |  
+>
+> As you can see, most of the security expression extensions [above] correspond to similar methods [from Spring Security].  
+> In fact, using `access()` method along with the `hasRole()` and `permitAll` expressions, you can rewrite `configure()` as follows:  
+```java
+@SuppressWarnings("deprecation")
+@Configuration
+@EnableWebSecurity
+public class SecurityConfig extends WebSecurityConfigurerAdapter {
+    
+    @Override
+    protected void configure(HttpSecurity httpSecurity) throws Exception {
+
+        httpSecurity
+        .authorizeRequests()
+            .antMatchers("/design", "/orders")
+                .access("hasRole('ROLE_USER')")
+            .antMatchers("/", "/**").access("permitAll");
+        
+    }
+}
+```
+
+### 4.3.2 Creating a Custom Login Page  
+
+> To replace the built-in login page, you first need to tell Spring Security what path your custom login page will be at. That can be done by calling `formLogin()` on the `HttpSecurity` object passed into `configure()`:  
+
+```java
+@SuppressWarnings("deprecation")
+@Configuration
+@EnableWebSecurity
+public class SecurityConfig extends WebSecurityConfigurerAdapter {
+    
+    @Override
+    protected void configure(HttpSecurity httpSecurity) throws Exception {
+
+        httpSecurity
+        .authorizeRequests()
+            .antMatchers("/design", "/orders")
+                .access("hasRole('ROLE_USER')")
+            .antMatchers("/", "/**").access("permitAll")
+            .and()
+            .formLogin()
+                .loginPage("/login");
+        
+    }
+}
+```
+
+> Notice that before you call `formLogin()`, you bridge this section of configuration and the previous section with a call to `and()`. The `and()` method signifies that you're finished with the authorization configuration and are ready to apply some additional HTTP configuration. You'll use `and()` several times as you begin new sections of configurations.  
+> After the bridge, you call `formLogin()` to start configuring your custom login form. The call to `loginPage()` after that designates the path where your custom login page will be provided. When Spring Security determines that the user is unauthenticated and needs to log in, it will redirect them to this path. 
+> 
+> Now you need to provide a controller that handles requests at that path. Because your login page will be fairly simple [...] it's easy enough to declare it as a view controller in `WebConfig`. The following `addViewController()` method sets up the login page view controller alongside the view controller that maps `"/"` to the home controller:  
+
+```java
+package tacos.config;
+
+import org.springframework.context.annotation.Configuration;
+import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+
+@Configuration
+public class WebConfig implements WebMvcConfigurer {
+    
+    @Override
+    public void addViewControllers(ViewControllerRegistry registry) {
+        registry.addViewController("/").setViewName("home");
+        registry.addViewController("/login");
+    }
+
+}
+```
+
+> Finally, you need to define the login page view itself.
+
+```html
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:th="http://www.thymeleaf.org">
+<head>
+	<meta charset="UTF-8">
+	<title>Taco Cloud</title>
+</head>
+
+<body>
+
+<h1>Login</h1>
+	<img th:src="@{/images/TacoCloud.jpeg}" />
+
+	<div th:if="${error}">
+	Unable to login. Check your username and password
+	</div>
+
+	<p>New here? Click <a th:href="@{/auth}">here</a> to register.</p>
+
+	<form method="POST" th:action="@{/login}" id="loginForm">
+
+
+		<label for="username">Username: </label>
+		<input type="text" name="username" id="username"/>
+		<br>
+
+		<label for="password">Password: </label>
+		<input type="password" name="password" id="password"/>
+		<br>
+
+		<input type="submit" value="Login"/>
+
+	</form>
+
+</body>
+
+</html>
+```
+
+> The key things to note about this login page are the path it posts to and the names of the username and password fields. By default, Spring Security listens for login requests at `/login` and expects that the username and password fields be names `username` and `password`.  
+> This configurable, however. For example, the following configuration customizes the path and field names: 
+
+```java
+@SuppressWarnings("deprecation")
+@Configuration
+@EnableWebSecurity
+public class SecurityConfig extends WebSecurityConfigurerAdapter {
+    
+    @Override
+    protected void configure(HttpSecurity httpSecurity) throws Exception {
+
+        httpSecurity
+        .authorizeRequests()
+            .antMatchers("/design", "/orders")
+                .access("hasRole('ROLE_USER')")
+            .antMatchers("/", "/**").access("permitAll")
+            .and()
+            .formLogin()
+                .loginPage("/login")
+                .loginProcessingUrl("/authenticate")
+                .usernameParameter("user")
+                .passwordParameter("pwd");
+        
+    }
+}
+```
+
+> Here, you specify that Spring Security should listen for requests to `/authenticate` to handle login submissions. Also, the username and password fields should now be named `user` and `pwd`. 
+> 
+> By default, a successful login will take the user directly to the page that they were navigating to when Spring Security determined that they needed to log in. If the user were to directly navigate to the login page, a successful login would take them to the root path (for example, the homepage). But you can change that by specifying a default success page: 
+
+```java
+@SuppressWarnings("deprecation")
+@Configuration
+@EnableWebSecurity
+public class SecurityConfig extends WebSecurityConfigurerAdapter {
+    
+    @Override
+    protected void configure(HttpSecurity httpSecurity) throws Exception {
+
+        httpSecurity
+        .authorizeRequests()
+            .antMatchers("/design", "/orders")
+                .access("hasRole('ROLE_USER')")
+            .antMatchers("/", "/**").access("permitAll")
+            .and()
+            .formLogin()
+                .loginPage("/login")
+                .defaultSuccessUrl("/design");
+        
+    }
+}
+```
+
+> As configured here, if the user were to successfully log in after directly going to the login page, they would be directed to the `/design` page.  
+> Optionally, you can force the user to the design after login, even if they were navigating elsewhere prior to logging in, by passing `true` as a second parameter to `defaultSuccessUrl`:
+
+```java
+@SuppressWarnings("deprecation")
+@Configuration
+@EnableWebSecurity
+public class SecurityConfig extends WebSecurityConfigurerAdapter {
+    
+    @Override
+    protected void configure(HttpSecurity httpSecurity) throws Exception {
+
+        httpSecurity
+        .authorizeRequests()
+            .antMatchers("/design", "/orders")
+                .access("hasRole('ROLE_USER')")
+            .antMatchers("/", "/**").access("permitAll")
+            .and()
+            .formLogin()
+                .loginPage("/login")
+                .defaultSuccessUrl("/design", true);
+        
+    }
+}
+```
+
+### 4.3.3 Logging Out
+
+> To enable logout, you simply need to call `logout` on the `HttpSecurity` object: 
+
+```java
+@SuppressWarnings("deprecation")
+@Configuration
+@EnableWebSecurity
+public class SecurityConfig extends WebSecurityConfigurerAdapter {
+    
+    @Override
+    protected void configure(HttpSecurity httpSecurity) throws Exception {
+
+        httpSecurity
+        .authorizeRequests()
+            .antMatchers("/design", "/orders")
+                .access("hasRole('ROLE_USER')")
+            .antMatchers("/", "/**").access("permitAll")
+            .and()
+            .formLogin()
+                .loginPage("/login")
+                .defaultSuccessUrl("/design", true)
+            .and()
+            .logout()
+                .logoutSuccessUrl("/");
+        
+    }
+}
+```
+
+> This sets up a security filter that intercepts `POST` requests to `/logout`. Therefore, to provide logout capability, you just need to add a logout form and button to the views in your application: 
+
+```html
+<form method="POST" th:action="@{/logout}">
+    <input type="submit" value="Logout"/>
+</form>
+```
+
+> When the user clicks the button, their session will be cleared, and they will be logged out of the application. By default, they'll be redirected to the login page where they can log in again. But if you'd rather they be sent to a different page, you can call `logoutSuccessFilter()` to specify a different post-logout landing page.
+
+### 4.3.4 Preventing Cross-Site Request Forgery 
+
+## 4.4 Knowing Your User
+
+> To achieve the desired connection between an `Order` entity and a `User` entity, you need to add a new property to the `Order` class: 
+
+```java
+package tacos.domain;
+
+import java.io.Serializable;
+import javax.persistence.Entity;
+import javax.persistence.ManyToOne;
+import javax.persistence.Table;
+import lombok.Data;
+
+@Data
+@Entity
+@Table(name="Taco_Order")
+public class Order implements Serializable{
+    
+    //...
+
+    @ManyToOne
+    private User user;
+    
+    //...
+
+}
+```
+
+> The `@ManyToOne` annotation on this property indicates that an order belongs to a single user, and conversely, that a user may have many orders.  
+
+> In `OrderController`, the `processOrder()` method is responsible for saving an order. It will need to be modified to determine who the authenticated user is and to call `setUser()` on the `Order` object to connect the order with the user.  
+> There are several ways to determine who the user is. These are a few of the most common ways: 
+> - Inject a `Principal` object into the controller method
+> - Inject a `Authentication` object into the controller method
+> - Use `SecurityContextHolder` to get at the security context
+> - Use an `@AuthenticationPrincipal` annotated method  
+> 
+> [...]
+> 
+> Perhaps the cleanest solution of all, however, is to simple accept a `User` object in `processOrder()`, but annotate it with `@AuthenticationPrincipal` so that it will be the authentication's principal: 
+
+```java
+package tacos.controllers;
+
+import javax.validation.Valid;
+
+//import org.springframework.security.web.bind.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.stereotype.Controller;
+import org.springframework.validation.Errors;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.SessionAttributes;
+import org.springframework.web.bind.support.SessionStatus;
+
+import lombok.extern.slf4j.Slf4j;
+import tacos.domain.Order;
+import tacos.domain.User;
+import tacos.repository.OrderRepository;
+
+@Slf4j
+@Controller
+@RequestMapping("/orders")
+@SessionAttributes("order")
+public class OrderController {
+    
+    private OrderRepository orderRepo;
+
+    // ...
+    
+    @PostMapping
+    public String processOrder(
+            @Valid Order order, 
+            @AuthenticationPrincipal User user, 
+            SessionStatus sessionStatus, 
+            Errors error) 
+    {
+        
+        if(error.hasErrors()) return "orderForm";
+        
+        order.setUser(user);
+        
+        orderRepo.save(order);
+
+        sessionStatus.setComplete();
+        
+        return "redirect:/";
+    }
+}
+```
+
+> What's nice about `@AuthenticationPrincipal` is that it doesn't require a cast (as with `Authentication`), and it limits the security-specific code to the annotation itself. By the time you get the `User` object in `processOrder()`, it's ready to be used and assigned to the `Order`. 
